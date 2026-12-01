@@ -3,186 +3,190 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Hover the photo and a luminous dragon made of 0s and 1s uncoils around it:
- * an anime-style serpent with a glowing head and whiskers, its body of flickering bits,
- * shedding a few digits as it glides along the frame. It slips away when the pointer leaves.
+ * Hover the photo and a luminous dragon made of 0s and 1s follows the mouse inside the picture.
+ * Its body weaves through Ikrame: some coils pass behind her (hidden by her silhouette), others in front,
+ * anime style, with a glowing head and floating whiskers.
+ *
+ * Layers, bottom to top: the photo · the "behind" canvas · a cut-out of her (same framing) · the "in front" canvas.
  */
-const M = 34; // how far around the photo the serpent can roam
-const SEG = 64; // body length in glyphs
-const GAP = 9; // px between glyphs along the path
+const SEG = 70; // glyphs in the body
 
 export default function PhotoSerpent({ children }: { children: React.ReactNode }) {
   const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const backRef = useRef<HTMLCanvasElement>(null);
+  const frontRef = useRef<HTMLCanvasElement>(null);
+  const cutRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
-    const wrap = wrapRef.current, canvas = canvasRef.current;
-    if (!wrap || !canvas) return;
+    const wrap = wrapRef.current, back = backRef.current, front = frontRef.current, cut = cutRef.current;
+    if (!wrap || !back || !front || !cut) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const bctx = back.getContext("2d"), fctx = front.getContext("2d");
+    if (!bctx || !fctx) return;
 
-    let W = 0, H = 0, pw = 0, ph = 0, dpr = 1, per = 0;
+    let W = 0, H = 0, dpr = 1;
     const resize = () => {
-      pw = wrap.clientWidth; ph = wrap.clientHeight;
-      W = pw + M * 2; H = ph + M * 2;
+      const img = wrap.querySelector<HTMLImageElement>("img:not(.serpent-cutout)");
+      const r = (img ?? wrap).getBoundingClientRect();
+      const wr = wrap.getBoundingClientRect();
+      W = r.width; H = r.height;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-      canvas.style.width = W + "px"; canvas.style.height = H + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const r = 26, ow = pw + 20, oh = ph + 20;
-      per = 2 * (ow + oh) - 8 * r + 2 * Math.PI * r;
-    };
-
-    // a point on a rounded rectangle just outside the photo, plus its outward normal
-    const along = (d: number) => {
-      const r = 26, x0 = M - 10, y0 = M - 10, ow = pw + 20, oh = ph + 20;
-      const sides = [ow - 2 * r, oh - 2 * r, ow - 2 * r, oh - 2 * r];
-      const arc = (Math.PI * r) / 2;
-      let s = ((d % per) + per) % per;
-      const corners = [
-        [x0 + ow - r, y0 + r, -Math.PI / 2], [x0 + ow - r, y0 + oh - r, 0],
-        [x0 + r, y0 + oh - r, Math.PI / 2], [x0 + r, y0 + r, Math.PI],
-      ];
-      const starts = [[x0 + r, y0, 1, 0], [x0 + ow, y0 + r, 0, 1], [x0 + ow - r, y0 + oh, -1, 0], [x0, y0 + oh - r, 0, -1]];
-      for (let i = 0; i < 4; i++) {
-        if (s <= sides[i]) {
-          const [sx, sy, dx, dy] = starts[i];
-          return { x: sx + dx * s, y: sy + dy * s, nx: dy, ny: -dx };
-        }
-        s -= sides[i];
-        if (s <= arc) {
-          const [cx, cy, a0] = corners[i];
-          const a = a0 + s / r;
-          return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, nx: Math.cos(a), ny: Math.sin(a) };
-        }
-        s -= arc;
+      for (const c of [back, front]) {
+        c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+        c.style.width = W + "px"; c.style.height = H + "px";
+        c.style.left = r.left - wr.left + "px"; c.style.top = r.top - wr.top + "px";
       }
-      return { x: x0 + r, y: y0, nx: 0, ny: -1 };
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
+    // the dragon chases the mouse; its body is a chain of glyphs, each one a fixed distance behind the
+    // one before (no springs, so it never wobbles), and it weaves in front of / behind her along its length
     const bits = Array.from({ length: SEG }, () => (Math.random() < 0.5 ? "0" : "1"));
-    const shed: { x: number; y: number; vx: number; vy: number; life: number; ch: string }[] = [];
-    let head = Math.random() * 1000, len = 0, target = 0, t = 0, raf = 0, last = 0, running = false;
+    const chain = Array.from({ length: SEG }, () => ({ x: 0, y: 0 }));
+    let mx = 0, my = 0, hx = 0, hy = 0, alpha = 0, target = 0, t = 0, raf = 0, last = 0, running = false;
+    const placeAt = (x: number, y: number) => {
+      hx = x; hy = y;
+      chain.forEach((c, i) => { c.x = x - i * 0.5; c.y = y + i * 3; });
+    };
+
+    const glyph = (g: CanvasRenderingContext2D, ch: string, x: number, y: number, size: number, k: number, d01: number, a: number) => {
+      const hue = 185 + (1 - k) * 120; // cyan at the head → violet → pink at the tail
+      g.globalAlpha = a;
+      g.font = `600 ${size.toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`;
+      g.shadowColor = `hsla(${hue}, 95%, 65%, ${0.5 + 0.5 * d01})`;
+      g.shadowBlur = 4 + 10 * k * d01;
+      g.fillStyle = `hsl(${hue}, 95%, ${62 + 25 * d01}%)`;
+      g.fillText(ch, x, y);
+    };
 
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
       last = now; t += dt;
-      len += (target - len) * Math.min(1, dt * 3.2);
-      head += dt * 120;
-      ctx.clearRect(0, 0, W, H);
-      const n = Math.round(SEG * len);
+      alpha += (target - alpha) * Math.min(1, dt * 4);
+      const unit = W / 360; // scale with the photo size
+      const gap = unit * 5.2;
 
-      // flicker a few bits each frame
+      // head glides toward the pointer, circling it lazily when the mouse rests
+      const tx = mx + Math.cos(t * 2.4) * unit * 14, ty = my + Math.sin(t * 3.1) * unit * 10;
+      hx += (tx - hx) * Math.min(1, dt * 6);
+      hy += (ty - hy) * Math.min(1, dt * 6);
+      chain[0].x = hx; chain[0].y = hy;
+      for (let i = 1; i < SEG; i++) {
+        const a0 = chain[i - 1], c = chain[i];
+        const dx = c.x - a0.x, dy = c.y - a0.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > gap) { c.x = a0.x + (dx / d) * gap; c.y = a0.y + (dy / d) * gap; }
+      }
+
+      bctx.clearRect(0, 0, W, H);
+      fctx.clearRect(0, 0, W, H);
+      for (const g of [bctx, fctx]) { g.textAlign = "center"; g.textBaseline = "middle"; }
       for (let k = 0; k < 3; k++) { const i = (Math.random() * SEG) | 0; bits[i] = bits[i] === "0" ? "1" : "0"; }
 
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      // body: tail first so the head ends up on top
-      for (let i = n - 1; i >= 0; i--) {
-        const d = head - i * GAP;
-        const p = along(d);
-        const sway = Math.sin(d * 0.045 - t * 5) * (6 + 4 * (i / SEG));
-        const x = p.x + p.nx * sway, y = p.y + p.ny * sway;
-        const k = 1 - i / SEG; // 1 at the head, 0 at the tail
-        const size = 7 + 9 * Math.pow(k, 0.7);
-        // cyan → violet → pink along the body
-        const hue = 185 + (1 - k) * 140;
-        ctx.font = `600 ${size.toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`;
-        ctx.globalAlpha = Math.min(1, 0.15 + k * 1.1) * Math.min(1, len * 1.4);
-        ctx.shadowColor = `hsla(${hue}, 95%, 65%, 0.9)`;
-        ctx.shadowBlur = 10 * k + 2;
-        ctx.fillStyle = `hsl(${hue}, 95%, ${70 + 15 * k}%)`;
-        ctx.fillText(bits[i], x, y);
-        if (i > 4 && Math.random() < 0.004 * len) shed.push({ x, y, vx: p.nx * 18, vy: p.ny * 18 - 6, life: 1, ch: bits[i] });
+      // depth along the body: it threads through her, part in front, part behind
+      const depthAt = (i: number) => Math.sin(i * 0.16 - t * 2.2);
+      for (let i = SEG - 1; i >= 0; i--) {
+        const c = chain[i];
+        const k = 1 - i / SEG;
+        const dep = depthAt(i);
+        const d01 = (dep + 1) / 2;
+        const size = unit * (8 + 10 * Math.pow(k, 0.7)) * (0.75 + 0.45 * d01);
+        const a = alpha * Math.min(1, 0.2 + k * 1.2) * (0.55 + 0.45 * d01);
+        glyph(dep > 0 ? fctx : bctx, bits[i], c.x, c.y, size, k, d01, a);
       }
 
-      // head: a glowing diamond with two anime whiskers trailing back
-      if (n > 2) {
-        const p = along(head), q = along(head - 14);
-        const sway = Math.sin(head * 0.045 - t * 5) * 6;
-        const hx = p.x + p.nx * sway, hy = p.y + p.ny * sway;
+      // the head: a glowing diamond with small horns and two anime whiskers
+      {
+        const p = chain[0], q = chain[2];
+        const dep = depthAt(0);
+        const g = dep > 0 ? fctx : bctx;
+        const d01 = (dep + 1) / 2;
+        const s = unit * (1.05 + 0.45 * d01);
         const ang = Math.atan2(p.y - q.y, p.x - q.x);
-        ctx.globalAlpha = Math.min(1, len * 1.4);
-        ctx.shadowColor = "rgba(165,243,252,1)";
-        ctx.shadowBlur = 18;
-        ctx.save();
-        ctx.translate(hx, hy); ctx.rotate(ang);
-        ctx.fillStyle = "#ecfeff";
-        ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(0, -6); ctx.lineTo(-6, 0); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill();
-        ctx.shadowBlur = 8;
-        ctx.strokeStyle = "rgba(165,243,252,0.85)";
-        ctx.lineWidth = 1.1;
+        g.save();
+        g.globalAlpha = alpha * (0.6 + 0.4 * d01);
+        g.translate(p.x, p.y); g.rotate(ang); g.scale(s, s);
+        g.shadowColor = "rgba(165,243,252,1)"; g.shadowBlur = 18;
+        g.fillStyle = "#ecfeff";
+        g.beginPath(); g.moveTo(12, 0); g.lineTo(0, -6.5); g.lineTo(-7, 0); g.lineTo(0, 6.5); g.closePath(); g.fill();
+        g.shadowBlur = 8;
+        g.strokeStyle = "rgba(165,243,252,0.9)";
+        g.lineWidth = 1.2;
         for (const side of [-1, 1]) {
-          ctx.beginPath();
-          ctx.moveTo(2, side * 4);
-          ctx.quadraticCurveTo(-14, side * (12 + Math.sin(t * 6 + side) * 4), -30, side * (6 + Math.sin(t * 4 + side) * 5));
-          ctx.stroke();
+          g.beginPath(); g.moveTo(-2, side * 5); g.quadraticCurveTo(-6, side * 11, -12, side * 12); g.stroke();
+          g.beginPath();
+          g.moveTo(5, side * 3.5);
+          g.quadraticCurveTo(-12, side * (14 + Math.sin(t * 6 + side) * 4), -32, side * (7 + Math.sin(t * 4 + side) * 5));
+          g.stroke();
         }
-        // one bright eye
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = "#0b1020";
-        ctx.beginPath(); ctx.arc(2.5, -1.6, 1.3, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        g.shadowBlur = 0;
+        g.fillStyle = "#0b1020";
+        g.beginPath(); g.arc(3, -1.8, 1.4, 0, Math.PI * 2); g.fill();
+        g.restore();
       }
+      bctx.globalAlpha = fctx.globalAlpha = 1;
+      bctx.shadowBlur = fctx.shadowBlur = 0;
 
-      // shed digits drift outward and fade
-      ctx.shadowBlur = 0;
-      for (let i = shed.length - 1; i >= 0; i--) {
-        const s = shed[i];
-        s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 14 * dt; s.life -= dt * 0.9;
-        if (s.life <= 0) { shed.splice(i, 1); continue; }
-        ctx.globalAlpha = s.life * 0.8;
-        ctx.font = '500 9px "JetBrains Mono", monospace';
-        ctx.fillStyle = "#a5f3fc";
-        ctx.fillText(s.ch, s.x, s.y);
-      }
-      ctx.globalAlpha = 1;
-
-      if (target === 0 && len < 0.01 && shed.length === 0) {
+      if (target === 0 && alpha < 0.01) {
         running = false;
-        ctx.clearRect(0, 0, W, H);
+        bctx.clearRect(0, 0, W, H); fctx.clearRect(0, 0, W, H);
+        wrap.classList.remove("is-coiling");
         return;
       }
       raf = requestAnimationFrame(frame);
     };
 
-    const start = () => {
+    const local = (e: PointerEvent) => {
+      const r = back.getBoundingClientRect();
+      mx = e.clientX - r.left; my = e.clientY - r.top;
+    };
+    const start = (e: PointerEvent) => {
       target = 1;
-      if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
+      wrap.classList.add("is-coiling");
+      if (!running) {
+        running = true;
+        resize();
+        local(e);
+        if (alpha < 0.05) placeAt(mx, my + H * 0.15);
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
     };
     const stop = () => { target = 0; };
-    const onEnter = (e: PointerEvent) => { if (e.pointerType === "mouse") start(); };
+    const onEnter = (e: PointerEvent) => { if (e.pointerType === "mouse") start(e); };
+    const onMove = (e: PointerEvent) => { local(e); };
     const onLeave = (e: PointerEvent) => { if (e.pointerType === "mouse") stop(); };
-    // on touch screens, a tap wakes it up for a few seconds
-    let tapTimer = 0;
-    const onTap = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") return;
-      start();
-      window.clearTimeout(tapTimer);
-      tapTimer = window.setTimeout(stop, 4500);
-    };
+    // touch: it follows your finger while you touch the photo, then fades
+    const onDown = (e: PointerEvent) => { if (e.pointerType !== "mouse") { start(e); local(e); } };
+    const onUp = (e: PointerEvent) => { if (e.pointerType !== "mouse") window.setTimeout(stop, 1200); };
 
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
     wrap.addEventListener("pointerenter", onEnter);
+    wrap.addEventListener("pointermove", onMove);
     wrap.addEventListener("pointerleave", onLeave);
-    wrap.addEventListener("pointerdown", onTap);
+    wrap.addEventListener("pointerdown", onDown);
+    wrap.addEventListener("pointerup", onUp);
     return () => {
       cancelAnimationFrame(raf);
-      window.clearTimeout(tapTimer);
       ro.disconnect();
       wrap.removeEventListener("pointerenter", onEnter);
+      wrap.removeEventListener("pointermove", onMove);
       wrap.removeEventListener("pointerleave", onLeave);
-      wrap.removeEventListener("pointerdown", onTap);
+      wrap.removeEventListener("pointerdown", onDown);
+      wrap.removeEventListener("pointerup", onUp);
     };
   }, []);
 
   return (
     <div className="serpent-wrap" ref={wrapRef}>
       {children}
-      <canvas ref={canvasRef} className="serpent-canvas" aria-hidden="true" />
+      <canvas ref={backRef} className="serpent-canvas" aria-hidden="true" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img ref={cutRef} className="serpent-cutout" src="/me/paris-night-cutout.webp" alt="" aria-hidden="true" loading="lazy" />
+      <canvas ref={frontRef} className="serpent-canvas serpent-front" aria-hidden="true" />
     </div>
   );
 }

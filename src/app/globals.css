@@ -1321,4 +1321,10 @@ html.term-open { overflow: hidden; }
 
 /* binary dragon around the about photo */
 .serpent-wrap { position: relative; }
-.serpent-canvas { position: absolute; left: -34px; top: -34px; pointer-events: none; z-index: 3; }
+.serpent-canvas { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 2; border-radius: var(--radius); }
+.serpent-front { z-index: 4; }
+/* her cut-out sits exactly on the photo, so the dragon can slip behind her */
+.about-photo img.serpent-cutout { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none;
+  border-color: transparent; box-shadow: none; background: none; opacity: 0; transition: opacity 0.2s; }
+.serpent-wrap.is-coiling img.serpent-cutout { opacity: 1; }
+.about-photo .serpent-wrap figcaption { z-index: 5; }
