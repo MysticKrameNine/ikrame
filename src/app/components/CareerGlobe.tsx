@@ -132,10 +132,11 @@ export default function CareerGlobe() {
     let idleSince = performance.now();
     let hoverIdx = -1;
     let visible = true;
+    let skip = false;
 
     const resize = () => {
       size = wrap.clientWidth;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = size * dpr;
       canvas.height = size * dpr;
       canvas.style.width = size + "px";
@@ -281,13 +282,24 @@ export default function CareerGlobe() {
       // land
       const fineMix = Math.max(0, Math.min(1, (view.zoom - 1.8) / 1.2));
       const coarseSize = Math.max(1.1, Math.min(3.2, R * 0.0075));
+      // batch the dots into a few alpha buckets: one fill per bucket instead of one per dot
+      const BUCKETS = 10;
+      ctx.globalAlpha = 1;
+      const paths: Path2D[] = Array.from({ length: BUCKETS }, () => new Path2D());
+      const used = new Array(BUCKETS).fill(false);
       for (let i = 0; i < coarse.length; i += 3) {
         if (coarse[i + 2] && fineMix >= 1) continue;
         const p = project(coarse[i], coarse[i + 1]);
         if (p.z <= 0.02 || p.x < -4 || p.y < -4 || p.x > size + 4 || p.y > size + 4) continue;
         const a = (0.25 + 0.75 * p.z) * (coarse[i + 2] ? 1 - fineMix : 1);
-        ctx.fillStyle = `rgba(203,213,225,${a * 0.8})`;
-        ctx.fillRect(p.x - coarseSize / 2, p.y - coarseSize / 2, coarseSize, coarseSize);
+        const b = Math.min(BUCKETS - 1, Math.max(0, Math.round(a * (BUCKETS - 1))));
+        paths[b].rect(p.x - coarseSize / 2, p.y - coarseSize / 2, coarseSize, coarseSize);
+        used[b] = true;
+      }
+      for (let b = 0; b < BUCKETS; b++) {
+        if (!used[b]) continue;
+        ctx.fillStyle = `rgba(203,213,225,${(b / (BUCKETS - 1)) * 0.8})`;
+        ctx.fill(paths[b]);
       }
       if (fineMix > 0) {
         const fs = Math.max(1, Math.min(2.6, R * 0.00125));
@@ -512,7 +524,10 @@ export default function CareerGlobe() {
         velY *= 0.93;
         if (activeRef.current < 0 && now - idleSince > 1500 && !reduced) view.lon = wrapLon(view.lon + dt * 6);
       }
-      draw();
+      // when it's only drifting by itself, 30 frames a second is plenty and halves the work
+      const idle = !flight && !dragging && Math.abs(velX) + Math.abs(velY) < 0.02;
+      skip = idle ? !skip : false;
+      if (!skip) draw();
       if (!reduced && visible) raf = requestAnimationFrame(tick);
     };
 

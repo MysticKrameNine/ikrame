@@ -13,10 +13,13 @@ export default function SmoothScroll() {
     const bar = document.querySelector<HTMLElement>(".scroll-progress span");
 
     let ticking = false;
-    const max = () => root.scrollHeight - window.innerHeight;
+    // page height is cached (re-measured only when the page resizes) so scrolling never forces a layout
+    let maxY = root.scrollHeight - window.innerHeight;
+    const measure = new ResizeObserver(() => { maxY = root.scrollHeight - window.innerHeight; });
+    measure.observe(document.body);
     const updateBar = () => {
       ticking = false;
-      if (bar) bar.style.transform = `scaleX(${max() > 0 ? window.scrollY / max() : 0})`;
+      if (bar) bar.style.transform = `scaleX(${maxY > 0 ? Math.min(1, window.scrollY / maxY) : 0})`;
     };
     const animateTo = (y: number) => window.scrollTo({ top: Math.max(0, y), behavior: reduced ? "auto" : "smooth" });
 
@@ -60,6 +63,7 @@ export default function SmoothScroll() {
 
     return () => {
       window.removeEventListener("scroll", onScroll);
+      measure.disconnect();
       document.removeEventListener("click", onClick);
       window.removeEventListener("ik:scrollto", onScrollTo);
       io.disconnect();

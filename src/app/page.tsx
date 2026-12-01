@@ -293,7 +293,8 @@ export default function Home() {
           <div className="book-text">
             <span className="mono kicker">{BOOK.status}</span>
             <h3 className="book-title">
-              {BOOK.series} <span className="book-title-sub">— {BOOK.title}</span>
+              {BOOK.series}
+              <span className="book-title-sub">{BOOK.title}</span>
             </h3>
             <p className="book-subtitle">{BOOK.subtitle}</p>
             <blockquote className="book-quote">“{BOOK.quote}”</blockquote>

@@ -38,7 +38,7 @@ export default function MagicCursor() {
     // glitter pool
     const pool = Array.from({ length: MAX_PARTICLES }, () => {
       const el = document.createElement("span");
-      el.style.cssText = "position:fixed;left:0;top:0;pointer-events:none;z-index:9998;display:none;will-change:transform,opacity;background:linear-gradient(45deg,#ffd36a,#ffb84a);box-shadow:0 0 10px rgba(255,190,60,.85),0 0 16px rgba(255,170,40,.55)";
+      el.style.cssText = "position:fixed;left:0;top:0;width:4px;height:4px;pointer-events:none;z-index:9998;display:none;will-change:transform,opacity;background:linear-gradient(45deg,#ffd36a,#ffb84a);box-shadow:0 0 10px rgba(255,190,60,.85),0 0 16px rgba(255,170,40,.55)";
       layer.appendChild(el);
       return { el, x: 0, y: 0, vx: 0, vy: 0, life: 0, size: 0, spin: 0, live: false };
     });
@@ -79,9 +79,9 @@ export default function MagicCursor() {
         p.spin += 2.5;
         if (p.life <= 0) { p.live = false; p.el.style.display = "none"; continue; }
         alive++;
-        p.el.style.width = p.el.style.height = p.size + "px";
-        p.el.style.opacity = String(p.life);
-        p.el.style.transform = `translate3d(${p.x}px, ${p.y}px, 0) translate(-50%, -50%) rotate(${p.spin}deg)`;
+        // size via scale (not width/height) so moving sparkles never trigger a page layout
+        p.el.style.opacity = p.life.toFixed(2);
+        p.el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${p.spin.toFixed(0)}deg) scale(${(p.size / 4).toFixed(2)})`;
       }
 
       const settled = Math.abs(mx - px) < 0.3 && Math.abs(my - py) < 0.3;
