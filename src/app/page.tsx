@@ -1,6 +1,7 @@
 "use client";
 
 import FooterTerm from "./components/FooterTerm";
+import PhotoSerpent from "./components/PhotoSerpent";
 import { useEffect, useRef, useState } from "react";
 import CareerGlobe from "./components/CareerGlobe";
 import ArtGallery from "./components/ArtGallery";
@@ -165,9 +166,11 @@ export default function Home() {
             <p>Outside of work, I’m into sports, art, science, &amp; I play piano.</p>
           </div>
           <figure className="about-photo reveal">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/me/paris-night.jpg" alt="Ikrame at night in Paris, near the Arc de Triomphe" width={1000} height={1333} loading="lazy" />
-            <figcaption className="mono">a little bit of stardust</figcaption>
+            <PhotoSerpent>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/me/paris-night.jpg" alt="Ikrame at night in Paris, near the Arc de Triomphe" width={1000} height={1333} loading="lazy" />
+              <figcaption className="mono">a little bit of stardust</figcaption>
+            </PhotoSerpent>
           </figure>
         </div>
         <div className="stats reveal">
