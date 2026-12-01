@@ -189,13 +189,18 @@ export default function CredentialOrbit() {
         const isActive = activeRef.current?.id === c.id;
         const sc = base * (0.62 + depth * 0.5) * (isActive ? 1.15 : 1);
         el.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${sc})`;
-        el.style.zIndex = String((Math.sin(a) > 0 ? 200 : 50) + Math.round(depth * 40) + (isActive ? 100 : 0));
-        el.style.filter = depth < 0.3 ? `blur(${(0.3 - depth) * 2.5}px) brightness(${0.7 + depth})` : "none";
+        // only touch z-index / filter when they actually change: rewriting them every frame forces repaints
+        const z = String((Math.sin(a) > 0 ? 200 : 50) + Math.round(depth * 10) * 4 + (isActive ? 100 : 0));
+        if (el.style.zIndex !== z) el.style.zIndex = z;
+        const fq = depth < 0.3 ? Math.round((0.3 - depth) * 10) : 0;
+        const f = fq ? `blur(${fq * 0.25}px) brightness(${(1 - fq * 0.1).toFixed(2)})` : "none";
+        if (el.dataset.f !== f) { el.dataset.f = f; el.style.filter = f; }
         // day/night side facing the sun
         const sh = shadesRef.current[i];
         if (sh) {
           const ang = Math.atan2(-y, -x) * (180 / Math.PI);
-          sh.style.background = `linear-gradient(${ang + 90}deg, rgba(255,240,200,0.35) 0%, rgba(255,240,200,0) 38%, rgba(4,8,20,0) 52%, rgba(4,8,20,0.62) 100%)`;
+          // the lit side always faces the centre: rotate one fixed gradient instead of rebuilding it each frame
+          sh.style.transform = `rotate(${(ang + 90).toFixed(1)}deg)`;
         }
       });
     };

@@ -191,7 +191,7 @@ export const PROJECTS = [
   },
   {
     title: "ATM Machine",
-    desc: "Classic Java OOP exercise—PIN auth, balance ops, receipts.",
+    desc: "Classic Java OOP exercise: PIN auth, balance ops and receipts.",
     tags: ["Java", "OOP"],
     href: "https://github.com/MysticKrameNine/ATM-Machine",
   },];
@@ -202,7 +202,7 @@ export const SERVICES = [
     title: "Website Creation & Design",
     desc: "Design and build performant, accessible websites that reflect your brand and convert.",
     points: ["Next.js/React, SSR/SSG", "Marketing sites, portfolios, lightweight apps", "Analytics instrumentation and SEO foundations"],
-    price: "From €800 (typical €800–€2,500)",
+    price: "From €800 (usually €800 to €2,500)",
   },
   {
     icon: "phone",
@@ -230,7 +230,7 @@ export const SERVICES = [
     title: "Custom Web Applications",
     desc: "Bespoke internal tools and dashboards that streamline operations and reduce manual effort.",
     points: ["CRUD workflows, forms, and admin panels", "API integration (REST/GraphQL)", "CI/CD enablement and basic observability"],
-    price: "From €1,500 (typical €1,500–€6,000)",
+    price: "From €1,500 (usually €1,500 to €6,000)",
   },
 ] as const;
 
@@ -272,7 +272,7 @@ export const BOOK = {
 export const ART = [
   { src: "/art/chrome-bust.jpg", title: "Chrome & chains", medium: "3D digital art", w: 1100, h: 1349 },
   { src: "/art/misty-forest.jpg", title: "Misty forest", medium: "Painting on canvas", w: 915, h: 872 },
-  { src: "/art/ballerina-3d.jpg", title: "The dancer, from screen to figure", medium: "3D sculpting", w: 1170, h: 855 },
+  { src: "/art/ballerina-3d.jpg", title: "Black Swan", medium: "3D sculpting", w: 1170, h: 855 },
   { src: "/art/orange.jpg", title: "Orange afternoon", medium: "Painting on canvas", w: 970, h: 1160 },
   { src: "/art/sketchbook.jpg", title: "Sketchbook study", medium: "Pencil", w: 900, h: 1395 },
 ];

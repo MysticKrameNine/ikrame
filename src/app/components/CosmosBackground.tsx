@@ -165,14 +165,20 @@ function paintSky(W: number, H: number): HTMLCanvasElement {
 export default function CosmosBackground() {
   const skyRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const earthRef = useRef<HTMLCanvasElement>(null);
+  const dawnRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const skyCanvas = skyRef.current;
     const canvas = canvasRef.current;
-    if (!canvas || !skyCanvas) return;
+    const earthCanvas = earthRef.current;
+    const dawnCanvas = dawnRef.current;
+    if (!canvas || !skyCanvas || !earthCanvas || !dawnCanvas) return;
     const ctx = canvas.getContext("2d");
     const sctx = skyCanvas.getContext("2d");
-    if (!ctx || !sctx) return;
+    const ectx = earthCanvas.getContext("2d");
+    const dctx = dawnCanvas.getContext("2d");
+    if (!ctx || !sctx || !ectx || !dctx) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let w = 0, h = 0, dpr = 1, raf = 0, t = 0, nextShoot = 3;
@@ -249,71 +255,75 @@ export default function CosmosBackground() {
     const ease = (x: number) => x * x * (3 - 2 * x);
     let earthK = 0;
     let docH = document.documentElement.scrollHeight;
-    const ro = new ResizeObserver(() => { docH = document.documentElement.scrollHeight; });
+    const ro = new ResizeObserver(() => { docH = document.documentElement.scrollHeight; positionEarth(); });
     ro.observe(document.body);
-    const drawEarth = () => {
+    // The Earth lives on its own two canvases, rendered once. Scrolling only moves them with a CSS
+    // transform (and fades the dawn layer), so the browser composites it without repainting anything.
+    const ET = () => Math.round(Math.max(h * 0.14, w * 0.5)) + 10; // where the planet's edge sits inside its layer (room above for the glow and the sunrise)
+    const renderEarth = () => {
+      if (!earth) return;
+      const EW = Math.ceil(w), EHl = Math.ceil(ET() + h * 0.76 + 60);
+      const top = ET();
+      const RR = R();
+      const cx = w * 0.5, cy = top + RR;
+      for (const [c, g] of [[earthCanvas, ectx], [dawnCanvas, dctx]] as const) {
+        c.width = Math.floor(EW * dpr);
+        c.height = Math.floor(EHl * dpr);
+        c.style.width = EW + "px";
+        c.style.height = EHl + "px";
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, EW, EHl);
+      }
+      const g = ectx;
+      const atm = g.createRadialGradient(cx, cy, RR * 0.998, cx, cy, RR + h * 0.14);
+      atm.addColorStop(0, "rgba(140,205,255,0.85)");
+      atm.addColorStop(0.1, "rgba(100,170,255,0.38)");
+      atm.addColorStop(0.4, "rgba(80,130,240,0.1)");
+      atm.addColorStop(1, "rgba(60,100,220,0)");
+      g.fillStyle = atm;
+      g.beginPath(); g.arc(cx, cy, RR + h * 0.14, 0, Math.PI * 2); g.fill();
+      g.drawImage(earth, 0, top, w, earth.height);
+      g.save();
+      g.beginPath(); g.arc(cx, cy, RR, 0, Math.PI * 2); g.clip();
+      if (top + earth.height < EHl) { g.fillStyle = "#0b1c38"; g.fillRect(0, top + earth.height - 1, w, EHl - top - earth.height + 2); }
+      const veil = g.createLinearGradient(0, top, 0, top + h * 0.68);
+      veil.addColorStop(0, "rgba(5,7,20,0.05)");
+      veil.addColorStop(0.35, "rgba(5,7,20,0.35)");
+      veil.addColorStop(1, "rgba(5,7,20,0.55)");
+      g.fillStyle = veil;
+      g.fillRect(0, top, w, EHl - top);
+      g.restore();
+      g.strokeStyle = "rgba(190,230,255,0.9)";
+      g.lineWidth = 1.6;
+      g.beginPath(); g.arc(cx, cy, RR, Math.PI * 1.25, Math.PI * 1.75); g.stroke();
+      // sunrise on the rim, faded in with opacity as you reach the bottom of the page
+      const d = dctx;
+      const sa = -0.13;
+      const sx = cx + RR * Math.sin(sa), sy = cy - RR * Math.cos(sa);
+      const sg = d.createRadialGradient(sx, sy, 0, sx, sy, w * 0.5);
+      sg.addColorStop(0, "rgba(255,244,220,1)");
+      sg.addColorStop(0.05, "rgba(255,205,150,0.55)");
+      sg.addColorStop(0.3, "rgba(255,150,130,0.14)");
+      sg.addColorStop(1, "rgba(255,150,130,0)");
+      d.fillStyle = sg;
+      d.beginPath(); d.arc(sx, sy, w * 0.5, 0, Math.PI * 2); d.fill();
+      d.strokeStyle = "rgba(255,215,160,0.85)";
+      d.lineWidth = 2.4;
+      d.beginPath(); d.arc(cx, cy, RR + 0.5, Math.PI * 1.5 + sa - 0.16, Math.PI * 1.5 + sa + 0.16); d.stroke();
+      positionEarth();
+    };
+    const positionEarth = () => {
       const max = Math.max(1, docH - h);
       const p = Math.min(1, Math.max(0, window.scrollY / max));
       const k = ease(Math.min(1, Math.max(0, (p - 0.36) / 0.64)));
       earthK = k;
       const top = h + 40 - k * (h * 0.68 + 40);
-      if (top > h + 30 || !earth) return;
-      const RR = R();
-      const cx = w * 0.5, cy = top + RR;
-      const atm = ctx.createRadialGradient(cx, cy, RR * 0.998, cx, cy, RR + h * 0.14);
-      atm.addColorStop(0, "rgba(140,205,255,0.85)");
-      atm.addColorStop(0.1, "rgba(100,170,255,0.38)");
-      atm.addColorStop(0.4, "rgba(80,130,240,0.1)");
-      atm.addColorStop(1, "rgba(60,100,220,0)");
-      ctx.fillStyle = atm;
-      ctx.beginPath();
-      ctx.arc(cx, cy, RR + h * 0.14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.drawImage(earth, 0, top, w, earth.height);
-      if (top + earth.height < h) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, RR, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.fillStyle = "#0b1c38";
-        ctx.fillRect(0, top + earth.height - 1, w, h - top - earth.height + 2);
-        ctx.restore();
-      }
-      const veil = ctx.createLinearGradient(0, top, 0, h);
-      veil.addColorStop(0, "rgba(5,7,20,0.05)");
-      veil.addColorStop(0.35, "rgba(5,7,20,0.35)");
-      veil.addColorStop(1, "rgba(5,7,20,0.55)");
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, RR, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = veil;
-      ctx.fillRect(0, top, w, h - top);
-      ctx.restore();
-      ctx.strokeStyle = "rgba(190,230,255,0.9)";
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(cx, cy, RR, Math.PI * 1.25, Math.PI * 1.75);
-      ctx.stroke();
-      const dawn = Math.max(0, (p - 0.78) / 0.22);
-      if (dawn > 0) {
-        const sa = -0.13;
-        const sx = cx + RR * Math.sin(sa), sy = cy - RR * Math.cos(sa);
-        const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * 0.5);
-        sg.addColorStop(0, `rgba(255,244,220,${dawn})`);
-        sg.addColorStop(0.05, `rgba(255,205,150,${0.55 * dawn})`);
-        sg.addColorStop(0.3, `rgba(255,150,130,${0.14 * dawn})`);
-        sg.addColorStop(1, "rgba(255,150,130,0)");
-        ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.arc(sx, sy, w * 0.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = `rgba(255,215,160,${0.85 * dawn})`;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.arc(cx, cy, RR + 0.5, Math.PI * 1.5 + sa - 0.16, Math.PI * 1.5 + sa + 0.16);
-        ctx.stroke();
-      }
+      const hidden = top > h + 30 || !earth;
+      const y = Math.round((top - ET()) * 10) / 10;
+      earthCanvas.style.visibility = dawnCanvas.style.visibility = hidden ? "hidden" : "visible";
+      if (hidden) return;
+      earthCanvas.style.transform = dawnCanvas.style.transform = `translate3d(0, ${y}px, 0)`;
+      dawnCanvas.style.opacity = String(Math.max(0, (p - 0.78) / 0.22));
     };
 
     const PAR = 0.035; // how much the painted sky drifts with the scroll
@@ -328,6 +338,7 @@ export default function CosmosBackground() {
       skyCanvas.style.height = h * 1.25 + "px";
       sctx.drawImage(sky, 0, 0);
       paintEarth();
+      renderEarth();
       skyCanvas.classList.add("is-ready");
       onScroll();
     };
@@ -338,11 +349,11 @@ export default function CosmosBackground() {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = nw;
       h = nh;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
+      canvas.width = Math.floor(w * Math.min(dpr, 1.25));
+      canvas.height = Math.floor(h * Math.min(dpr, 1.25));
       canvas.style.width = w + "px";
       canvas.style.height = h + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(Math.min(dpr, 1.25), 0, 0, Math.min(dpr, 1.25), 0, 0);
       // a few bright stars that twinkle (some with diffraction spikes)
       const count = Math.min(70, Math.floor((w * h) / 22000));
       stars = Array.from({ length: count }, () => {
@@ -398,6 +409,7 @@ export default function CosmosBackground() {
       const max = h * 0.25;
       const off = Math.min(max, window.scrollY * PAR);
       skyCanvas.style.transform = `translate3d(0, ${-off}px, 0)`;
+      positionEarth();
       if (skyCanvas.classList.contains("is-ready")) skyCanvas.style.opacity = String(1 - 0.4 * earthK);
     };
 
@@ -424,7 +436,6 @@ export default function CosmosBackground() {
         ctx.drawImage(s.sprite, s.x - S / 2, y - S / 2, S, S);
       }
       ctx.globalAlpha = 1;
-      drawEarth();
 
       if (!reduced) {
         nextShoot -= dt;
@@ -489,6 +500,8 @@ export default function CosmosBackground() {
     <div className="cosmos" aria-hidden="true">
       <canvas ref={skyRef} className="cosmos-sky" />
       <canvas ref={canvasRef} className="cosmos-canvas" />
+      <canvas ref={earthRef} className="cosmos-earth" />
+      <canvas ref={dawnRef} className="cosmos-earth" />
     </div>
   );
 }

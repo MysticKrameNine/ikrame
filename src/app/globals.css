@@ -1313,3 +1313,8 @@ html.term-open { overflow: hidden; }
 .term-btn { color: #a7f3d0; }
 .term-btn { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
 .term-btn::after { vertical-align: 0; align-self: flex-end; margin-bottom: 0.72em; }
+
+/* book title: series on one line, the subtitle underneath in italic serif */
+.book-title .book-title-sub { display: block; margin-top: 0.15em; font: italic 400 0.8em/1.15 var(--serif); letter-spacing: 0; color: var(--ink-2); }
+.cosmos-earth { position: absolute; left: 0; top: 0; visibility: hidden; will-change: transform; pointer-events: none; }
+.oc-shade { background: linear-gradient(0deg, rgba(255,240,200,0.35) 0%, rgba(255,240,200,0) 38%, rgba(4,8,20,0) 52%, rgba(4,8,20,0.62) 100%); will-change: transform; }

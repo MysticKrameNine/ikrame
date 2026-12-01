@@ -12,12 +12,12 @@ type Line = { kind: Kind; text: string; href?: string };
 
 const INTRO: Line[] = [
   { kind: "cmd", text: "whoami" },
-  { kind: "out", text: "ikrame — senior infrastructure engineer, security at heart" },
+  { kind: "out", text: "ikrame, senior infrastructure engineer with security at heart" },
   { kind: "cmd", text: "cat credentials.txt" },
   { kind: "ok", text: "Engineering degree certified by the ANSSI (SecNumEdu)" },
   { kind: "ok", text: "Crisis simulation exercises with the French Cyber Command (COMCYBER)" },
   { kind: "ok", text: "SIEM: log collection, correlation & detection (ELK, Grafana)" },
-  { kind: "wip", text: "OSCP — in progress" },
+  { kind: "wip", text: "OSCP (in progress)" },
   { kind: "cmd", text: "uptime" },
   { kind: "smile", text: "always smiling :)" },
   { kind: "out", text: "type `help` to look around" },
@@ -31,7 +31,7 @@ const run = (raw: string): Line[] | "clear" | "exit" => {
     case "help":
       return [{ kind: "out", text: "whoami · credentials · languages · uptime · contact · resume · github · clear · exit" }];
     case "whoami":
-      return [{ kind: "out", text: "ikrame — senior infrastructure engineer, security at heart" }];
+      return [{ kind: "out", text: "ikrame, senior infrastructure engineer with security at heart" }];
     case "credentials":
     case "cat":
       return INTRO.slice(3, 7);
@@ -58,7 +58,7 @@ const run = (raw: string): Line[] | "clear" | "exit" => {
     case "quit":
       return "exit";
     default:
-      return [{ kind: "err", text: `command not found: ${cmd.split(/\s+/)[0]} — try \`help\`` }];
+      return [{ kind: "err", text: `command not found: ${cmd.split(/\s+/)[0]}. try \`help\`` }];
   }
 };
 
