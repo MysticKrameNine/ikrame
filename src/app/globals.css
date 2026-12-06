@@ -660,11 +660,6 @@ html.lightbox-open { overflow: hidden; }
    ===================================================================== */
 :root { --serif: "Instrument Serif", "Times New Roman", serif; }
 
-/* --- opening counter --- */
-  position: fixed; inset: 0; z-index: 200; background: #04050d; color: #f1f5f9;
-  display: flex; flex-direction: column; justify-content: space-between; padding: clamp(18px, 3vw, 36px);
-  transition: transform 1s cubic-bezier(0.76, 0, 0.24, 1);
-}
 
 /* --- serif italic accents in headlines --- */
 .section-title { font: 500 clamp(2.4rem, 6vw, 4.4rem)/1 var(--display); letter-spacing: -0.035em; margin-bottom: 1.6rem; }
