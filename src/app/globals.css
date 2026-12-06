@@ -661,20 +661,10 @@ html.lightbox-open { overflow: hidden; }
 :root { --serif: "Instrument Serif", "Times New Roman", serif; }
 
 /* --- opening counter --- */
-html.is-loading { overflow: hidden; }
-.preloader {
   position: fixed; inset: 0; z-index: 200; background: #04050d; color: #f1f5f9;
   display: flex; flex-direction: column; justify-content: space-between; padding: clamp(18px, 3vw, 36px);
   transition: transform 1s cubic-bezier(0.76, 0, 0.24, 1);
 }
-.preloader.is-lifting { transform: translateY(-100%); }
-.preloader-top, .preloader-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; }
-.preloader-top span:first-child { font: 600 1rem/1 var(--display); }
-.preloader .mono { font-size: 0.75rem; color: #8b93a7; letter-spacing: 0.04em; }
-.preloader-line { margin: 0; font: 400 clamp(1.8rem, 5vw, 3.6rem)/1.1 var(--display); letter-spacing: -0.02em; max-width: 14ch; }
-.preloader-line em { font-family: var(--serif); font-style: italic; font-weight: 400; color: #c4b5fd; }
-.preloader-count { font: 300 clamp(4rem, 14vw, 11rem)/0.85 var(--display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
-.preloader-bar { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; transform-origin: left; background: linear-gradient(90deg, var(--emerald), var(--cyan), #a78bfa); }
 
 /* --- serif italic accents in headlines --- */
 .section-title { font: 500 clamp(2.4rem, 6vw, 4.4rem)/1 var(--display); letter-spacing: -0.035em; margin-bottom: 1.6rem; }
@@ -849,9 +839,6 @@ html.is-loading { overflow: hidden; }
 .section-title em, .hero-sub em, .contact-big em, .marquee-item em {
   background: linear-gradient(100deg, #67e8f9, #60a5fa 45%, #6ee7b7); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.preloader { background: #0b1020; }
-.preloader-line em { color: var(--cyan); }
-.preloader-bar { background: linear-gradient(90deg, var(--emerald), var(--cyan), var(--blue)); }
 .nav-links, .nav-logo, .mode-btn { background: rgba(15, 23, 42, 0.55) !important; }
 .float-inner { background: rgba(15, 23, 42, 0.8); }
 .xl-preview { background: radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 60%), radial-gradient(90% 80% at 90% 100%, rgba(96, 165, 250, 0.4), transparent 60%), #0f172a; }

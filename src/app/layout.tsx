@@ -5,7 +5,6 @@ import CosmosBackground from "./components/CosmosBackground";
 import MagicCursor from "./components/MagicCursor";
 import SmoothScroll from "./components/SmoothScroll";
 import GameMode from "./components/GameMode";
-import Preloader from "./components/Preloader";
 import Interactions from "./components/Interactions";
 import HiddenTerminal from "./components/HiddenTerminal";
 import TermHint from "./components/TermHint";
@@ -45,7 +44,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <Preloader />
         <CosmosBackground />
         <SmoothScroll />
         <NavBar />
